@@ -34,8 +34,8 @@ package edu.iu.uits.lms.coursesetupwizard.controller;
  */
 
 import edu.iu.uits.lms.coursesetupwizard.model.ImportModel;
+import edu.iu.uits.lms.coursesetupwizard.model.SelectableTemplate;
 import edu.iu.uits.lms.coursesetupwizard.service.WizardServiceException;
-import edu.iu.uits.lms.iuonly.model.HierarchyResource;
 import edu.iu.uits.lms.lti.LTIConstants;
 import edu.iu.uits.lms.lti.service.OidcTokenUtils;
 import jakarta.servlet.http.HttpSession;
@@ -78,7 +78,7 @@ public class TemplateController extends WizardController {
       OidcAuthenticationToken token = getValidatedToken(courseId);
       OidcTokenUtils oidcTokenUtils = new OidcTokenUtils(token);
 
-      Map<String, List<HierarchyResource>> templatesForCourse = wizardService.getTemplatesForCourse(courseId);
+      Map<String, List<SelectableTemplate>> templatesForCourse = wizardService.getTemplatesForCourse(courseId);
 
       model.addAttribute("templatesForCourse", templatesForCourse);
 
