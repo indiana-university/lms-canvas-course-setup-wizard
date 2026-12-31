@@ -51,6 +51,7 @@ import edu.iu.uits.lms.coursesetupwizard.model.ImportModel;
 import edu.iu.uits.lms.coursesetupwizard.model.PopupDismissalDate;
 import edu.iu.uits.lms.coursesetupwizard.model.PopupStatus;
 import edu.iu.uits.lms.coursesetupwizard.model.SelectableCourse;
+import edu.iu.uits.lms.coursesetupwizard.model.SelectableTemplate;
 import edu.iu.uits.lms.coursesetupwizard.model.WizardCourseStatus;
 import edu.iu.uits.lms.coursesetupwizard.model.WizardUserCourse;
 import edu.iu.uits.lms.coursesetupwizard.repository.PopupDismissalDateRepository;
@@ -461,8 +462,8 @@ public class WizardService {
    }
 
    @Cacheable(value = COURSE_TEMPLATES_CACHE_NAME, cacheManager = "CourseSetupWizardCacheManager")
-   public Map<String, List<HierarchyResource>> getTemplatesForCourse(String courseId) {
-      Map<String, List<HierarchyResource>> nodeMap = new HashMap<>();
+   public Map<String, List<SelectableTemplate>> getTemplatesForCourse(String courseId) {
+      Map<String, List<SelectableTemplate>> nodeMap = new HashMap<>();
       CourseTemplatesWrapper wrapper = null;
       try {
          wrapper = hierarchyResourceService.getAvailableTemplatesForCanvasCourse(courseId);
@@ -476,7 +477,8 @@ public class WizardService {
          nodeMap = resources.stream()
                .filter(t-> !(t.isDefaultTemplate() && toolConfig.getHierarchyRootNodeName().equals(t.getNode())))
                .sorted(Comparator.comparing(HierarchyResource::getDisplayName))
-               .collect(Collectors.groupingBy(HierarchyResource::getNode));
+               .collect(Collectors.groupingBy(HierarchyResource::getNode,
+                     Collectors.mapping(SelectableTemplate::new, Collectors.toList())));
       }
       return nodeMap;
    }
