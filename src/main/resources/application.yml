@@ -19,6 +19,8 @@ spring:
   data:
     rest:
       base-path: /rest
+    redis:
+      timeout: 5s
   datasource:
     url: ${lms.db.url}
     username: ${lms.db.user}

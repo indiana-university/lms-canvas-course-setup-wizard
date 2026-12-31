@@ -45,15 +45,20 @@ import edu.iu.uits.lms.canvas.services.CourseService;
 import edu.iu.uits.lms.coursesetupwizard.config.ToolConfig;
 import edu.iu.uits.lms.coursesetupwizard.model.PopupStatus;
 import edu.iu.uits.lms.coursesetupwizard.model.SelectableCourse;
+import edu.iu.uits.lms.coursesetupwizard.model.SelectableTemplate;
 import edu.iu.uits.lms.coursesetupwizard.model.WizardCourseStatus;
 import edu.iu.uits.lms.coursesetupwizard.model.WizardUserCourse;
 import edu.iu.uits.lms.coursesetupwizard.repository.PopupDismissalDateRepository;
 import edu.iu.uits.lms.coursesetupwizard.repository.WizardCourseStatusRepository;
 import edu.iu.uits.lms.coursesetupwizard.repository.WizardUserCourseRepository;
 import edu.iu.uits.lms.coursesetupwizard.service.WizardService;
+import edu.iu.uits.lms.iuonly.model.HierarchyResource;
+import edu.iu.uits.lms.iuonly.model.StoredFile;
+import edu.iu.uits.lms.iuonly.model.coursetemplating.CourseTemplatesWrapper;
 import edu.iu.uits.lms.iuonly.services.HierarchyResourceService;
 import edu.iu.uits.lms.iuonly.services.TemplateAuditService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.SerializationUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,10 +67,12 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -280,5 +287,52 @@ public class WizardServiceTest {
       Assertions.assertEquals(1, badListSelectableCourses.size());
       Assertions.assertEquals(goodCourseId, badListSelectableCourses.get(0).getValue());
       Assertions.assertEquals(goodCourseName, badListSelectableCourses.get(0).getLabel());
+   }
+
+   @Test
+   void testTemplatesForCourse() throws Exception {
+      when(toolConfig.getHierarchyRootNodeName()).thenReturn("Indiana University");
+
+      HierarchyResource defaultTemplate = template(1L, "Indiana University", "Default");
+      defaultTemplate.setDefaultTemplate(true);
+      HierarchyResource second = template(2L, "Indiana University", "B template");
+      HierarchyResource first = template(3L, "Indiana University", "A template");
+      HierarchyResource other = template(4L, "Other", "Other template");
+
+      CourseTemplatesWrapper wrapper = new CourseTemplatesWrapper();
+      wrapper.setTemplates(List.of(defaultTemplate, second, first, other));
+      when(hierarchyResourceService.getAvailableTemplatesForCanvasCourse("1")).thenReturn(wrapper);
+
+      Map<String, List<SelectableTemplate>> templates = wizardService.getTemplatesForCourse("1");
+
+      Assertions.assertEquals(Map.of(
+            "Indiana University", List.of(new SelectableTemplate(first), new SelectableTemplate(second)),
+            "Other", List.of(new SelectableTemplate(other))), templates);
+
+      SelectableTemplate selectable = templates.get("Other").getFirst();
+      Assertions.assertEquals(4L, selectable.getId());
+      Assertions.assertEquals("Other template", selectable.getDisplayName());
+      Assertions.assertEquals("description", selectable.getDescription());
+      Assertions.assertEquals("sponsor", selectable.getSponsor());
+      Assertions.assertEquals("url", selectable.getCanvasCommonsUrl());
+
+      // This is what gets written to the cache, so it has to stay small
+      Assertions.assertTrue(SerializationUtils.serialize((Serializable) templates).length < 5_000,
+            "The templates' files should not be cached");
+   }
+
+   private static HierarchyResource template(Long id, String node, String displayName) {
+      StoredFile file = new StoredFile();
+      file.setContent(new byte[100_000]);
+
+      HierarchyResource template = new HierarchyResource();
+      template.setId(id);
+      template.setNode(node);
+      template.setDisplayName(displayName);
+      template.setDescription("description");
+      template.setSponsor("sponsor");
+      template.setCanvasCommonsUrl("url");
+      template.setStoredFile(file);
+      return template;
    }
 }
