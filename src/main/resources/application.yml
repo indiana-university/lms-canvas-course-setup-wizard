@@ -43,6 +43,7 @@ spring:
             client-authentication-method: client_secret_post
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
             scope:
+              - url:GET|/api/v1/courses
               - url:GET|/api/v1/users/:user_id/courses
               - url:GET|/api/v1/courses/:id
               - url:POST|/api/v1/courses/:course_id/content_migrations
